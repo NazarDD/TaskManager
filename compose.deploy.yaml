@@ -1,0 +1,32 @@
+services:
+  app:
+    image: ${DOCKERHUB_USERNAME:?Set DOCKERHUB_USERNAME}/taskmanager:${IMAGE_TAG:-latest}
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      DB_PATH: /app/data/tasks.db
+    expose:
+      - "8080"
+    volumes:
+      - taskmanager_data:/app/data
+    restart: unless-stopped
+    networks:
+      - taskmanager_net
+
+  nginx:
+    image: nginx:alpine
+    depends_on:
+      - app
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    networks:
+      - taskmanager_net
+
+volumes:
+  taskmanager_data:
+
+networks:
+  taskmanager_net:
+    driver: bridge
