@@ -1,32 +1,3 @@
-name: TaskManager CI and Docker image
-
-on:
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
-
-jobs:
-  build-test-image:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Restore dependencies
-        run: dotnet restore
-
-      - name: Build application
-        run: dotnet build -c Release --no-restore
-
-      - name: Build Docker image
-        run: docker build -t taskmanager:ci .
-
       - name: Run container for smoke test
         run: |
           docker run -d --name taskmanager-test -p 8080:8080 taskmanager:ci
@@ -61,3 +32,19 @@ jobs:
           docker tag taskmanager:ci "$DOCKERHUB_USERNAME/taskmanager:latest"
           docker push "$DOCKERHUB_USERNAME/taskmanager:$IMAGE_TAG"
           docker push "$DOCKERHUB_USERNAME/taskmanager:latest"
+
+  trigger-local-deployment:
+    name: Trigger local Docker Desktop deployment
+    needs: build-test-image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch deployment workflow in private repository
+        env:
+          GH_TOKEN: ${{ secrets.DEPLOY_REPO_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          gh workflow run deploy.yml \
+            --repo NazarDD/TaskManager-Deploy \
+            --ref main \
+            -f image_tag="$IMAGE_TAG"
