@@ -79,8 +79,6 @@ jobs:
           gh workflow run deploy.yml \
             --repo NazarDD/TaskManager-Deploy \
             --ref main \
-<<<<<<< HEAD
             -f image_tag="$IMAGE_TAG"
-=======
-            -f image_tag="$IMAGE_TAG"
->>>>>>> 5a4502b0fc5e92c600f23dba007f8738c0520fad
+
+
